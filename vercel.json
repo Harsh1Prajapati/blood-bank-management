@@ -4,7 +4,7 @@
   "installCommand": "cd frontend && npm ci",
   "buildCommand": "cd frontend && npm run build",
   "outputDirectory": "frontend/dist",
-  "functions": { "api/index.py": { "excludeFiles": "{frontend,tests}/**", "maxDuration": 30 } },
+  "functions": { "api/index.py": { "excludeFiles": "{frontend,tests,docs}/**", "maxDuration": 30 } },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index" },
     { "source": "/((?!api/|assets/|icon.svg).*)", "destination": "/index.html" }
