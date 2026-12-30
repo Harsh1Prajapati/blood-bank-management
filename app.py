@@ -1,21 +1,38 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, session
-import sqlite3, os, smtplib
+import os
+import secrets
+import smtplib
+import sqlite3
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
+from werkzeug.security import check_password_hash, generate_password_hash
+
 app = Flask(__name__)
-app.secret_key = os.urandom(24)
+app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(24)
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 # ---------- DATABASE PATH ----------
-DB_PATH = os.path.join(os.path.dirname(__file__), 'data', 'bloodbank.db')
-os.makedirs(os.path.join(os.path.dirname(__file__), 'data'), exist_ok=True)
+DB_PATH = os.environ.get('DB_PATH') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'bloodbank.db')
+os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 
-# ---------- EMAIL CONFIG ----------
-SENDER_EMAIL = "REMOVED"
-SENDER_PASSWORD = "REMOVED"  # App password
+# ---------- SETTINGS ----------
+# Emails are sent only when both values are set.
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL')
+SENDER_PASSWORD = os.environ.get('SENDER_PASSWORD')
+
+ADMIN_USERNAME = os.environ.get('ADMIN_USERNAME', 'admin')
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD')
+if not ADMIN_PASSWORD:
+    ADMIN_PASSWORD = secrets.token_urlsafe(9)
+    print(f"ADMIN_PASSWORD is not set. Password for this run: {ADMIN_PASSWORD}")
+
+TABLES = ('donors', 'requests', 'hospital_requests')
 
 def send_email(to_email, subject, body):
     """Send email notification via Gmail SMTP"""
+    if not SENDER_EMAIL or not SENDER_PASSWORD:
+        return
     try:
         msg = MIMEMultipart()
         msg['From'] = SENDER_EMAIL
@@ -23,14 +40,14 @@ def send_email(to_email, subject, body):
         msg['Subject'] = subject
         msg.attach(MIMEText(body, 'plain'))
 
-        with smtplib.SMTP('smtp.gmail.com', 587) as server:
+        with smtplib.SMTP('smtp.gmail.com', 587, timeout=15) as server:
             server.starttls()
             server.login(SENDER_EMAIL, SENDER_PASSWORD)
             server.send_message(msg)
 
-        print(f"✅ Email sent to {to_email}")
+        print("Email sent")
     except Exception as e:
-        print(f"❌ Email sending failed: {e}")
+        print(f"Email sending failed: {e}")
 
 # ---------- DATABASE INIT ----------
 def init_db():
@@ -116,18 +133,18 @@ def login():
         username, password = request.form['username'], request.form['password']
 
         # Admin Login
-        if username == "admin" and password == "admin123":
-            session['role'], session['username'] = 'admin', 'admin'
+        if username == ADMIN_USERNAME and secrets.compare_digest(password.encode(), ADMIN_PASSWORD.encode()):
+            session['role'], session['username'] = 'admin', username
             return redirect(url_for('admin_dashboard'))
 
         # User Login
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM users WHERE username=? AND password=?", (username, password))
+        cursor.execute("SELECT password FROM users WHERE username=?", (username,))
         user = cursor.fetchone()
         conn.close()
 
-        if user:
+        if user and check_password_hash(user[0], password):
             session['role'], session['username'] = 'user', username
             return redirect(url_for('user_dashboard'))
         else:
@@ -142,11 +159,15 @@ def signup():
         email = request.form['email']
         phone = request.form['phone']
 
+        if username.lower() == ADMIN_USERNAME.lower():
+            flash("Username already exists!", "error")
+            return render_template("signup.html")
+
         try:
             conn = sqlite3.connect(DB_PATH)
             cursor = conn.cursor()
             cursor.execute("INSERT INTO users (username, password, email, phone) VALUES (?, ?, ?, ?)",
-                           (username, password, email, phone))
+                           (username, generate_password_hash(password), email, phone))
             conn.commit()
             conn.close()
             flash("Account created successfully!", "success")
@@ -337,7 +358,7 @@ def admin_notices():
         cursor.execute("SELECT id FROM notices LIMIT 1")
         existing = cursor.fetchone()
         if existing:
-            cursor.execute("UPDATE notices SET notice_text=? WHERE id=?", (notice_text, existing[0]))
+            cursor.execute("UPDATE notices SET notice_text=?, created_at=CURRENT_TIMESTAMP WHERE id=?", (notice_text, existing[0]))
         else:
             cursor.execute("INSERT INTO notices (notice_text) VALUES (?)", (notice_text,))
         conn.commit()
@@ -351,12 +372,12 @@ def admin_notices():
     return render_template("admin_notices.html", notice=notice)
 
 # ===== APPROVAL =====
-@app.route('/approve/<string:table>/<int:item_id>')
+@app.route('/approve/<string:table>/<int:item_id>', methods=['POST'])
 def approve_item(table, item_id):
     if session.get('role') != 'admin':
         return redirect(url_for('login'))
 
-    if table not in ['donors', 'requests', 'hospital_requests']:
+    if table not in TABLES:
         flash("Invalid approval type!", "error")
         return redirect(url_for('admin_dashboard'))
 
@@ -367,24 +388,24 @@ def approve_item(table, item_id):
     cursor.execute(f"UPDATE {table} SET approved=1 WHERE id=?", (item_id,))
     
     # Fetch details for personalization
-    if table == 'donors':
-        cursor.execute("SELECT name, blood_group, location, contact, email FROM donors WHERE id=?", (item_id,))
-        row = cursor.fetchone()
-        name, blood_group, location, contact, email = row
-    elif table == 'requests':
-        cursor.execute("SELECT patient_name, blood_group, location, contact_info, email FROM requests WHERE id=?", (item_id,))
-        row = cursor.fetchone()
-        name, blood_group, location, contact, email = row
-    elif table == 'hospital_requests':
-        cursor.execute("SELECT hospital_name, blood_group, location, contact_info, email FROM hospital_requests WHERE id=?", (item_id,))
-        row = cursor.fetchone()
-        name, blood_group, location, contact, email = row
-
+    name_column, contact_column = {
+        'donors': ('name', 'contact'),
+        'requests': ('patient_name', 'contact_info'),
+        'hospital_requests': ('hospital_name', 'contact_info'),
+    }[table]
+    cursor.execute(f"SELECT {name_column}, blood_group, location, {contact_column}, email FROM {table} WHERE id=?", (item_id,))
+    row = cursor.fetchone()
     conn.commit()
     conn.close()
 
+    if not row:
+        flash("This entry no longer exists.", "error")
+        return redirect(url_for(f"admin_{table}"))
+    name, blood_group, location, contact, email = row
+    label = table[:-1].replace('_', ' ').capitalize()
+
     # Compose email
-    subject = f"✅ {table[:-1].capitalize()} Approved - LifeLink Network"
+    subject = f"✅ {label} Approved - LifeLink Network"
     
     if table == "donors":
         body = (
@@ -404,31 +425,35 @@ def approve_item(table, item_id):
             f"🩸 Blood Group Needed: {blood_group}\n"
             f"📍 Location: {location}\n"
             f"📞 Contact Info: {contact}\n\n"
-            "Our network of donors has been notified and will reach out to you soon. 💪\n"
+            "We will contact you when a matching donor is available. 💪\n"
             "⏰ For any queries or support, we are available from 10 AM to 10 PM.\n"
             "Stay strong and hopeful! 🌟\n\n"
             "- LifeLink Blood Network"
         )
 
     send_email(email, subject, body)
-    flash(f"{table[:-1].capitalize()} approved successfully!", "success")
+    flash(f"{label} approved successfully!", "success")
     return redirect(url_for(f"admin_{table}"))
 
 
 # ===== DELETE =====
-@app.route('/delete/<string:table>/<int:item_id>')
+@app.route('/delete/<string:table>/<int:item_id>', methods=['POST'])
 def delete_item(table, item_id):
     if session.get('role') != 'admin':
         return redirect(url_for('login'))
+
+    if table not in TABLES + ('users',):
+        flash("Invalid delete type!", "error")
+        return redirect(url_for('admin_dashboard'))
 
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute(f"DELETE FROM {table} WHERE id=?", (item_id,))
     conn.commit()
     conn.close()
-    flash(f"{table[:-1].capitalize()} deleted successfully!", "success")
+    flash(f"{table[:-1].replace('_', ' ').capitalize()} deleted successfully!", "success")
     return redirect(url_for(f"admin_{table}"))
 
 # ===== MAIN RUN =====
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host=os.environ.get('HOST', '127.0.0.1'), port=5000)

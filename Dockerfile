@@ -1,18 +1,19 @@
-# 1. Base image Python ki lenge
-FROM python:3.9-slim
+# Base image
+FROM python:3.12-slim
 
-# 2. Container ke andar ek working directory banayenge
+# Working folder inside the container
 WORKDIR /app
 
-# 3. Requirements file copy karenge aur install karenge
+# Install the packages
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 4. Baaki ka poora code copy karenge
+# Copy the rest of the code
 COPY . .
 
-# 5. Port 5000 open karenge
+# The app runs on port 5000
 EXPOSE 5000
 
-# 6. Project ko run karne ka command
-CMD ["python", "main.py"]
+# Start the app and accept connections from outside the container
+ENV HOST=0.0.0.0
+CMD ["python", "app.py"]

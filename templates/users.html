@@ -23,11 +23,9 @@
           <td>{{ u[4] }}</td>
           <td>
             {% if u[1] != 'admin' %}
-            <a class="btn-delete"
-               href="{{ url_for('delete_item', table='users', item_id=u[0]) }}"
-               onclick="return confirm('Delete user?');">
+            <form method="POST" action="{{ url_for('delete_item', table='users', item_id=u[0]) }}" class="inline-form"><button class="btn-delete" type="submit">
               <i class="fa-solid fa-trash"></i> Delete
-            </a>
+            </button></form>
             {% endif %}
           </td>
         </tr>

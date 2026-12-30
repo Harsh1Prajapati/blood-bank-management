@@ -16,8 +16,8 @@
         <div class="card notice-content">
             <h3><i class="fa-solid fa-bullhorn"></i> Notice / Upcoming Camps</h3>
             {% if notice %}
-                <p class="notice-message">{{ notice[1] }}</p>
-                <div class="notice-date"><i class="fa-regular fa-calendar"></i> Posted on: {{ notice[0] }}</div>
+                <p class="notice-message">{{ notice[0] }}</p>
+                <div class="notice-date"><i class="fa-regular fa-calendar"></i> Posted on: {{ notice[1] }}</div>
             {% else %}
                 <p class="muted">No current notices.</p>
             {% endif %}

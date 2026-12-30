@@ -517,3 +517,13 @@ body {
         padding: 16px;
     }
 }
+
+.inline-form {
+  display: inline;
+}
+
+.inline-form button {
+  border: none;
+  cursor: pointer;
+  font: inherit;
+}

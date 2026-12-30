@@ -20,10 +20,9 @@
           <td>{% if r[5]==1 %}✅ Approved{% else %}⏳ Pending{% endif %}</td>
           <td>
             {% if r[5]==0 %}
-              <a href="{{ url_for('approve_item', table='hospital_requests', item_id=r[0]) }}" class="btn-primary">Approve</a>
+              <form method="POST" action="{{ url_for('approve_item', table='hospital_requests', item_id=r[0]) }}" class="inline-form"><button class="btn-primary" type="submit">Approve</button></form>
             {% endif %}
-            <a href="{{ url_for('delete_item', table='hospital_requests', item_id=r[0]) }}" class="btn-delete"
-               onclick="return confirm('Delete request?');">Delete</a>
+            <form method="POST" action="{{ url_for('delete_item', table='hospital_requests', item_id=r[0]) }}" class="inline-form"><button class="btn-delete" type="submit">Delete</button></form>
           </td>
         </tr>
         {% endfor %}

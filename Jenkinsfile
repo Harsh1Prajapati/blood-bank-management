@@ -1,11 +1,11 @@
 pipeline {
-    // Ye batata hai ki pipeline kisi bhi available agent par chal sakti hai
+    // Runs on any available agent
     agent any
 
     stages {
         stage('Prepare Workspace') {
             steps {
-                // Proper Jenkins way to change directory
+                // Work in the deployment folder
                 dir('C:\\Deployment\\BloodBank') {
                     bat 'echo Flask > requirements.txt'
                     echo 'Requirements file generated successfully.'
@@ -25,12 +25,12 @@ pipeline {
         stage('Deploy to Container') {
             steps {
                 dir('C:\\Deployment\\BloodBank') {
-                    // Purana container hatao taaki port 5000 free ho jaye (error ignore karega agar nahi hai)
+                    // Remove the old container so that port 5000 is free
                     catchError(buildResult: 'SUCCESS', stageResult: 'SUCCESS') {
                         bat 'docker rm -f bloodbank-container'
                     }
                     
-                    // Naya container run karo
+                    // Start the new container
                     bat 'docker run -d --name bloodbank-container -p 5000:5000 bloodbank-app'
                     echo 'Blood Bank Project is LIVE on Port 5000!'
                 }
