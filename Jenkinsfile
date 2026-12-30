@@ -1,39 +1,34 @@
 pipeline {
-    // Runs on any available agent
     agent any
 
+    environment {
+        // Jenkins keeps the password. It is never written in this file.
+        ADMIN = credentials('lifelink-admin')
+    }
+
     stages {
-        stage('Prepare Workspace') {
+        stage('Test') {
             steps {
-                // Work in the deployment folder
-                dir('C:\\Deployment\\BloodBank') {
-                    bat 'echo Flask > requirements.txt'
-                    echo 'Requirements file generated successfully.'
-                }
+                bat 'python -m venv .venv'
+                bat '.venv\\Scripts\\pip install -q -r requirements-dev.txt'
+                bat '.venv\\Scripts\\ruff check .'
+                bat '.venv\\Scripts\\pytest -q'
             }
         }
-        
-        stage('Build Docker Image') {
+
+        stage('Build') {
             steps {
-                dir('C:\\Deployment\\BloodBank') {
-                    bat 'docker build -t bloodbank-app .'
-                    echo 'Docker Image built successfully.'
-                }
+                bat 'docker build -t lifelink:%BUILD_NUMBER% -t lifelink:latest .'
             }
         }
-        
-        stage('Deploy to Container') {
+
+        stage('Deploy') {
             steps {
-                dir('C:\\Deployment\\BloodBank') {
-                    // Remove the old container so that port 5000 is free
-                    catchError(buildResult: 'SUCCESS', stageResult: 'SUCCESS') {
-                        bat 'docker rm -f bloodbank-container'
-                    }
-                    
-                    // Start the new container
-                    bat 'docker run -d --name bloodbank-container -p 5000:5000 bloodbank-app'
-                    echo 'Blood Bank Project is LIVE on Port 5000!'
+                // Remove the old container so that port 5000 is free. The data stays in the volume.
+                catchError(buildResult: 'SUCCESS', stageResult: 'SUCCESS') {
+                    bat 'docker rm -f lifelink'
                 }
+                bat 'docker run -d --name lifelink --restart unless-stopped -p 5000:5000 -v lifelink-data:/data -e ADMIN_EMAIL=%ADMIN_USR% -e ADMIN_PASSWORD=%ADMIN_PSW% lifelink:latest'
             }
         }
     }

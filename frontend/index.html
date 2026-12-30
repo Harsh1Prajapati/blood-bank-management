@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LifeLink: blood bank management</title>
+    <meta name="description" content="Follow every bag of blood from donor to patient: donors, testing, stock, hospital requests, camps and reports in one place." />
+    <meta property="og:title" content="LifeLink: blood bank management" />
+    <meta property="og:description" content="Follow every bag of blood from donor to patient." />
+    <meta name="theme-color" content="#c3142d" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script>
+      document.documentElement.dataset.theme =
+        localStorage.getItem("theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
