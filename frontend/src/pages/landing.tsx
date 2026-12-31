@@ -88,7 +88,7 @@ export function Landing() {
       )}
 
       <footer className="site-foot">
-        <p>Built by <a href="https://github.com/Harsh1Prajapati">Harsh Prajapati</a> and <a href="https://github.com/Souvik-Routh">Souvik Routh</a>. <a href="https://github.com/Harsh1Prajapati/blood-bank-management">Source code on GitHub</a></p>
+        <p>Built by <a href="https://github.com/Harsh1Prajapati">Harsh Prajapati</a>. <a href="https://github.com/Harsh1Prajapati/blood-bank-management">Source code on GitHub</a></p>
         <p className="soft">A software project, not a real blood bank. In an emergency, contact your nearest hospital.</p>
       </footer>
     </div>

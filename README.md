@@ -110,7 +110,3 @@ GitHub Actions runs these on every push, then builds the Docker image and starts
 ## Limits
 
 This is a software project, not a certified medical system. The rules follow common blood bank practice, but a real blood bank must check them with its own doctors. The names, hospitals and numbers in the demo are invented.
-
-## Credits
-
-Built by [Harsh Prajapati](https://github.com/Harsh1Prajapati) and [Souvik Routh](https://github.com/Souvik-Routh) as a learning project.
