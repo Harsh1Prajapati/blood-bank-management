@@ -105,7 +105,7 @@ ruff check . && pytest
 cd frontend && npm run lint && npm test
 ```
 
-GitHub Actions runs these on every push, then builds the Docker image and starts it.
+GitHub Actions runs these on every push, then builds the Docker image and starts it. Vercel builds the demo from the main branch, so a push there updates it.
 
 ## Limits
 
