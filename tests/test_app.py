@@ -1,3 +1,6 @@
+import os
+import subprocess
+import sys
 from datetime import timedelta
 
 from lifelink.db import get_db, today, value
@@ -156,3 +159,12 @@ def test_camps_and_reports(login, app, donor):
     assert person.get("/api/camps").json["upcoming"][0]["signups"] == 1
     assert person.post("/api/camps/1/join").json == {"joined": False}
     assert len(lab.get("/api/reports?months=12").json["months"]) == 12
+
+
+def test_two_server_processes_can_start_together(tmp_path):
+    start = "from wsgi import app; print(app.test_client().get('/api/health').status_code)"
+    env = os.environ | {"DATABASE_PATH": str(tmp_path / "new.db"), "ADMIN_EMAIL": "a@test.example",
+                        "ADMIN_PASSWORD": "only-for-this-test", "DEMO_MODE": "0"}
+    root = Path(__file__).resolve().parent.parent
+    started = [subprocess.Popen([sys.executable, "-c", start], cwd=root, env=env, stdout=subprocess.PIPE, text=True) for _ in range(3)]
+    assert [process.communicate(timeout=60)[0].strip() for process in started] == ["200"] * 3

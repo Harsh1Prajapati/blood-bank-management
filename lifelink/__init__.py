@@ -1,6 +1,7 @@
 """LifeLink: a blood bank management system."""
 
 import os
+import sqlite3
 from pathlib import Path
 
 from flask import Flask, send_from_directory
@@ -66,7 +67,12 @@ def prepare(app: Flask):
         if email and password:
             if len(password) < 8:
                 raise SystemExit("ADMIN_PASSWORD needs at least 8 characters.")
-            auth.add_user("Admin", email.lower(), password, "admin")
+            try:
+                auth.add_user("Admin", email.lower(), password, "admin")
+            except sqlite3.IntegrityError:
+                # Another server process starting at the same moment made the account first.
+                if not db.value("SELECT 1 FROM users WHERE role = 'admin'"):
+                    raise
         elif not app.testing and not app.config.get("TESTING"):
             app.logger.warning("There is no admin yet. Set ADMIN_EMAIL and ADMIN_PASSWORD, then start again.")
 

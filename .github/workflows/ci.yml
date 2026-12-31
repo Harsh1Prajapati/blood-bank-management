@@ -49,4 +49,4 @@ jobs:
         run: |
           docker run -d --name lifelink -p 5000:5000 -e ADMIN_EMAIL=ci@test.example -e ADMIN_PASSWORD=only-for-this-check lifelink
           for i in $(seq 20); do curl -fs localhost:5000/api/health && break; sleep 1; done
-          curl -fs localhost:5000/ | grep -q "<title>LifeLink"
+          curl -fs localhost:5000/ | grep -q "<title>LifeLink" || { docker logs lifelink; exit 1; }
