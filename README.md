@@ -2,6 +2,8 @@
 
 LifeLink runs a blood bank from the donor's arm to the patient's bed. It checks donors, holds blood back until its tests are clear, finds safe bags for each hospital request, and warns before blood expires.
 
+**Demo:** https://lifelink-hp.vercel.app (every visitor gets a private copy with made-up data)
+
 ![Dashboard with stock levels for each blood group](docs/dashboard.png)
 
 ## What it does
