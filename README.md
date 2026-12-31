@@ -4,6 +4,13 @@ LifeLink runs a blood bank from the donor's arm to the patient's bed. It checks 
 
 **Demo:** https://lifelink-hp.vercel.app (every visitor gets a private copy with made-up data)
 
+| Demo role | User ID | Password |
+|---|---|---|
+| Admin | `admin` | `admin123` |
+| Lab staff | `lab` | `lab123` |
+| Hospital | `hospital` | `hospital123` |
+| Donor | `donor` | `donor123` |
+
 ![Dashboard with stock levels for each blood group](docs/dashboard.png)
 
 ## What it does
@@ -51,10 +58,10 @@ cd frontend && npm ci && npm run build && cd ..
 DEMO_MODE=1 python wsgi.py
 ```
 
-**As a real installation.** Choose the first admin, then log in with it:
+**As a real installation.** Choose a password of at least 8 characters for the first admin, then log in as `admin`:
 
 ```bash
-ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=choose-a-password python wsgi.py
+ADMIN_PASSWORD=choose-a-password python wsgi.py
 ```
 
 Open http://127.0.0.1:5000. In PowerShell, set a variable first with `$env:DEMO_MODE = "1"`.
@@ -63,7 +70,7 @@ Open http://127.0.0.1:5000. In PowerShell, set a variable first with `$env:DEMO_
 
 ```bash
 docker build -t lifelink .
-docker run -p 5000:5000 -v lifelink-data:/data -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD=choose-a-password lifelink
+docker run -p 5000:5000 -v lifelink-data:/data -e ADMIN_PASSWORD=choose-a-password lifelink
 ```
 
 ### Settings
@@ -71,9 +78,9 @@ docker run -p 5000:5000 -v lifelink-data:/data -e ADMIN_EMAIL=you@example.com -e
 | Variable | Use |
 |---|---|
 | `DATABASE_PATH` | Place of the SQLite file. `data/lifelink.db` if not set |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first admin account, made when there is none |
+| `ADMIN_PASSWORD` | Password of the first admin, made when there is none |
+| `ADMIN_USERNAME` | User ID of the first admin. `admin` if not set |
 | `DEMO_MODE` | `1` gives each visitor a private copy with sample data |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Optional. Sends email, for example when blood is issued |
 
 ## How it is organised
 

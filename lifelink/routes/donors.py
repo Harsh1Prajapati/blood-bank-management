@@ -76,7 +76,6 @@ def donor_list():
 def add():
     form = Form()
     fields = read_donor(form)
-    fields["email"] = form.email(required=False)
     form.check()
     if row("SELECT id FROM donors WHERE phone = ? AND name = ? COLLATE NOCASE", fields["phone"], fields["name"]):
         raise ApiError("This donor is already registered.", 409)
@@ -97,7 +96,6 @@ def change(donor_id: int):
     find(donor_id)
     form = Form()
     fields = read_donor(form)
-    fields["email"] = form.email(required=False)
     form.check()
     names = ", ".join(f"{k} = ?" for k in fields)
     get_db().execute(f"UPDATE donors SET {names} WHERE id = ?", (*fields.values(), donor_id))

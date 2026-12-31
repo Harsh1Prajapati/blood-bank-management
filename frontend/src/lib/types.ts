@@ -4,14 +4,14 @@ export type Group = (typeof GROUPS)[number];
 export const COMPONENTS = ["Red cells", "Platelets", "Plasma", "Whole blood", "Cryoprecipitate"] as const;
 export type Role = "admin" | "staff" | "hospital" | "donor";
 
-export interface User { id: number; name: string; email: string; role: Role; hospital_id: number | null; donor_id: number | null; hospital: string | null }
+export interface User { id: number; name: string; username: string; role: Role; hospital_id: number | null; donor_id: number | null; hospital: string | null }
 export interface Stock { group: Group; available: number; minimum: number; status: "good" | "low" | "empty"; reserved?: number; expiring?: number; days_left?: number | null }
 export interface Page<T> { items: T[]; total: number; page: number; pages: number }
 export type BagStatus = "available" | "reserved" | "issued" | "expired" | "discarded";
 export interface Bag { id: number; number: string; blood_group: Group; component: string; volume_ml: number; collected_on: string; expires_on: string; status: BagStatus; request_id: number | null; closed_on: string | null }
 export interface Eligibility { ok: boolean; reasons: string[]; next_date: string | null }
 export interface Donor {
-  id: number; name: string; gender: "Male" | "Female" | "Other"; birth_date: string; blood_group: Group; phone: string; email: string | null; city: string;
+  id: number; name: string; gender: "Male" | "Female" | "Other"; birth_date: string; blood_group: Group; phone: string; city: string;
   weight_kg: number | null; last_donation: string | null; donations: number; permanent: number; deferred_until: string | null; eligibility: Eligibility;
 }
 export interface Donation { id: number; donor_id: number; donor: string; blood_group: Group; collected_on: string; hemoglobin: number; status: "testing" | "passed" | "failed"; reactive: string | null; tested_on: string | null; camp: string | null }

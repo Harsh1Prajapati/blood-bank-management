@@ -26,7 +26,7 @@ export function HistoryPage() {
   );
 }
 
-interface Data { minimums: Record<Group, number>; users: Array<{ id: number; name: string; email: string; role: Role; active: number; hospital: string | null }>; hospitals: Hospital[]; notice: string | null; components: Array<{ name: string; days: number; volume: number; store: string }> }
+interface Data { minimums: Record<Group, number>; users: Array<{ id: number; name: string; username: string; role: Role; active: number; hospital: string | null }>; hospitals: Hospital[]; notice: string | null; components: Array<{ name: string; days: number; volume: number; store: string }> }
 
 export function SettingsPage() {
   const { user } = useSession();
@@ -47,8 +47,8 @@ export function SettingsPage() {
         <form onSubmit={notice.submit} noValidate className="compact"><Input label="Shown on the first page" name="text" maxLength={240} defaultValue={data.notice ?? ""} error={notice.problems.text} /><Button type="submit" busy={notice.busy}>Save notice</Button></form>
       </section>
       <section className="panel"><header><h2>Accounts</h2><Button onClick={() => setAdding("user")}><Plus size={16} />New account</Button></header>
-        <div className="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th /></tr></thead><tbody>{data.users.map((u) => (
-          <tr key={u.id}><td>{u.name}</td><td>{u.email}</td><td>{u.hospital ?? ROLES[u.role]}</td><td><Tag of={u.active ? "good" : "cancelled"}>{u.active ? "Active" : "Off"}</Tag></td>
+        <div className="scroll"><table><thead><tr><th>Name</th><th>User ID</th><th>Role</th><th>Status</th><th /></tr></thead><tbody>{data.users.map((u) => (
+          <tr key={u.id}><td>{u.name}</td><td>{u.username}</td><td>{u.hospital ?? ROLES[u.role]}</td><td><Tag of={u.active ? "good" : "cancelled"}>{u.active ? "Active" : "Off"}</Tag></td>
             <td className="right">{u.id !== user?.id && <Button kind="quiet" busy={busy} onClick={() => void run(async () => { await api("POST", `/users/${u.id}/active`, { active: !u.active }); await reload(); }, u.active ? "Account switched off" : "Account switched on")}>{u.active ? "Switch off" : "Switch on"}</Button>}</td></tr>
         ))}</tbody></table></div>
       </section>
@@ -75,7 +75,7 @@ function Add({ kind, hospitals, onClose, onDone }: { kind: "user" | "hospital"; 
       <Input label="Name" name="name" error={problems.name} />
       {kind === "hospital" ? <div className="pair"><Input label="City" name="city" error={problems.city} /><Input label="Phone" name="phone" type="tel" error={problems.phone} /></div> : (
         <>
-          <Input label="Email" name="email" type="email" autoComplete="off" error={problems.email} />
+          <Input label="User ID" name="username" autoComplete="off" autoCapitalize="none" hint="Letters or numbers, without spaces" error={problems.username} />
           <Select label="Role" name="role" value={role} onChange={(e) => setRole(e.target.value)} options={(["staff", "hospital", "admin"] as const).map((r) => ({ value: r, label: ROLES[r] }))} />
           {role === "hospital" && <Select label="Hospital" name="hospital_id" empty="Choose" options={hospitals.map((h) => ({ value: h.id, label: h.name }))} error={problems.hospital_id} />}
           <Input label="First password" name="password" type="password" autoComplete="new-password" hint="At least 8 characters" error={problems.password} />

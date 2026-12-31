@@ -16,7 +16,6 @@ CREATE TABLE IF NOT EXISTS donors (
     birth_date TEXT NOT NULL,
     blood_group TEXT NOT NULL,
     phone TEXT NOT NULL,
-    email TEXT,
     city TEXT NOT NULL,
     weight_kg REAL,
     deferred_until TEXT,
@@ -29,7 +28,7 @@ CREATE INDEX IF NOT EXISTS donors_group ON donors (blood_group, city);
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
-    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
     password_hash TEXT,
     role TEXT NOT NULL CHECK (role IN ('admin', 'staff', 'hospital', 'donor')),
     hospital_id INTEGER REFERENCES hospitals (id),
@@ -44,7 +43,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     expires_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS login_failures (email TEXT NOT NULL COLLATE NOCASE, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS login_failures (username TEXT NOT NULL COLLATE NOCASE, at TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS camps (
     id INTEGER PRIMARY KEY,

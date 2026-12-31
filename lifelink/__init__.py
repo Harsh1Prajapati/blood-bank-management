@@ -60,21 +60,21 @@ def prepare(app: Flask):
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = db.create(path)
     connection.close()
-    email, password = os.environ.get("ADMIN_EMAIL"), os.environ.get("ADMIN_PASSWORD")
+    username, password = os.environ.get("ADMIN_USERNAME", "admin"), os.environ.get("ADMIN_PASSWORD")
     with app.app_context():
         if db.value("SELECT 1 FROM users WHERE role = 'admin'"):
             return
-        if email and password:
+        if username and password:
             if len(password) < 8:
                 raise SystemExit("ADMIN_PASSWORD needs at least 8 characters.")
             try:
-                auth.add_user("Admin", email.lower(), password, "admin")
+                auth.add_user("Admin", username.lower(), password, "admin")
             except sqlite3.IntegrityError:
                 # Another server process starting at the same moment made the account first.
                 if not db.value("SELECT 1 FROM users WHERE role = 'admin'"):
                     raise
         elif not app.testing and not app.config.get("TESTING"):
-            app.logger.warning("There is no admin yet. Set ADMIN_EMAIL and ADMIN_PASSWORD, then start again.")
+            app.logger.warning("There is no admin yet. Set ADMIN_PASSWORD, then start again.")
 
 
 def security_headers(response):

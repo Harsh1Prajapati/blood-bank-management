@@ -13,6 +13,9 @@ function Card({ title, note, children }: { title: string; note?: ReactNode; chil
   return <main className="entry"><Link to="/" aria-label="LifeLink home"><Logo /></Link><div className="card"><Heading title={title} note={note} />{children}</div></main>;
 }
 
+/** The sample accounts of the demo. Each password is the user ID followed by 123. */
+const SAMPLES = ["admin", "lab", "hospital", "donor"];
+
 export function Login() {
   const { user, demo, setUser, enterDemo } = useSession();
   const navigate = useNavigate();
@@ -30,10 +33,12 @@ export function Login() {
         <div className="quick">
           <p>This is the demo. Open it as:</p>
           <div>{(Object.keys(ROLES) as Role[]).map((r) => <Button key={r} disabled={entering} onClick={() => void run(async () => { await navigate(homeOf((await enterDemo(r)).role)); })}>{ROLES[r]}</Button>)}</div>
+          <p>Or log in below with a user ID and password:</p>
+          <ul>{SAMPLES.map((id) => <li key={id}><code>{id}</code> / <code>{id}123</code></li>)}</ul>
         </div>
       )}
       <form onSubmit={submit} noValidate>
-        <Input label="Email" name="email" type="email" autoComplete="username" error={problems.email} />
+        <Input label="User ID" name="username" autoComplete="username" autoCapitalize="none" error={problems.username} />
         <Input label="Password" name="password" type="password" autoComplete="current-password" error={problems.password} />
         <Button type="submit" kind="main" busy={busy}>Log in</Button>
       </form>
@@ -73,7 +78,7 @@ export function Signup() {
     <Card title="Register as a donor" note={<>Already registered? <Link to="/login">Log in</Link></>}>
       <form onSubmit={submit} noValidate>
         <DonorFields problems={problems} />
-        <Input label="Email" name="email" type="email" autoComplete="username" error={problems.email} />
+        <Input label="User ID" name="username" autoComplete="username" autoCapitalize="none" hint="Letters or numbers, without spaces" error={problems.username} />
         <Input label="Password" name="password" type="password" autoComplete="new-password" hint="At least 8 characters" error={problems.password} />
         <Button type="submit" kind="main" busy={busy}>Register</Button>
       </form>

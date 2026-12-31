@@ -28,7 +28,7 @@ pipeline {
                 catchError(buildResult: 'SUCCESS', stageResult: 'SUCCESS') {
                     bat 'docker rm -f lifelink'
                 }
-                bat 'docker run -d --name lifelink --restart unless-stopped -p 5000:5000 -v lifelink-data:/data -e ADMIN_EMAIL=%ADMIN_USR% -e ADMIN_PASSWORD=%ADMIN_PSW% lifelink:latest'
+                bat 'docker run -d --name lifelink --restart unless-stopped -p 5000:5000 -v lifelink-data:/data -e ADMIN_USERNAME=%ADMIN_USR% -e ADMIN_PASSWORD=%ADMIN_PSW% lifelink:latest'
             }
         }
     }

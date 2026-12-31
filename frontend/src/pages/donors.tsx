@@ -7,7 +7,7 @@ import { day } from "../lib/format";
 import { GROUPS } from "../lib/types";
 import type { Donor, Page } from "../lib/types";
 import { useApi, useSlow } from "../lib/use-api";
-import { Button, Dialog, Empty, Heading, Input, Pager, Ready, Select, State, Type, useForm, useToast } from "../parts/ui";
+import { Button, Dialog, Empty, Heading, Pager, Ready, Select, State, Type, useForm, useToast } from "../parts/ui";
 import { DonorFields } from "./login";
 
 export function Donors() {
@@ -52,7 +52,7 @@ export function DonorForm({ donor, onClose, onDone }: { donor?: Donor; onClose: 
   });
   return (
     <Dialog title={donor ? "Change details" : "Register a donor"} onClose={onClose}>
-      <form onSubmit={submit} noValidate><DonorFields problems={problems} donor={donor} /><Input label="Email (optional)" name="email" type="email" defaultValue={donor?.email ?? ""} error={problems.email} /><Button type="submit" kind="main" busy={busy}>{donor ? "Save" : "Register"}</Button></form>
+      <form onSubmit={submit} noValidate><DonorFields problems={problems} donor={donor} /><Button type="submit" kind="main" busy={busy}>{donor ? "Save" : "Register"}</Button></form>
     </Dialog>
   );
 }

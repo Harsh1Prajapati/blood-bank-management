@@ -102,7 +102,7 @@ def add_hospital():
 def settings():
     return jsonify(
         minimums=minimums(),
-        users=rows("""SELECT u.id, u.name, u.email, u.role, u.active, u.created_at, h.name AS hospital FROM users u LEFT JOIN hospitals h ON h.id = u.hospital_id
+        users=rows("""SELECT u.id, u.name, u.username, u.role, u.active, u.created_at, h.name AS hospital FROM users u LEFT JOIN hospitals h ON h.id = u.hospital_id
                       WHERE u.role != 'donor' ORDER BY u.role, u.name"""),
         hospitals=rows("SELECT * FROM hospitals ORDER BY name"),
         notice=value("SELECT text FROM notices ORDER BY id DESC LIMIT 1"),
@@ -137,14 +137,14 @@ def notice():
 @need("admin")
 def new_user():
     form = Form()
-    name, email = form.text("name", "Name", longest=80), form.email()
+    name, username = form.text("name", "Name", longest=80), form.username()
     role = form.choice("role", "Role", ("admin", "staff", "hospital"))
     password = read_password(form)
     hospital_id = form.number("hospital_id", "Hospital", 1, 10**9, whole=True) if role == "hospital" else None
     form.check()
     if hospital_id and not value("SELECT 1 FROM hospitals WHERE id = ?", hospital_id):
         raise ApiError("This hospital does not exist.", 404)
-    user_id = add_user(name, email, password, role, hospital_id=hospital_id)
+    user_id = add_user(name, username, password, role, hospital_id=hospital_id)
     log(f"Made a {role} account for {name}", "user", user_id)
     return jsonify(id=user_id), 201
 

@@ -11,7 +11,7 @@ def app(tmp_path):
         for i, city in ((1, "Mumbai"), (2, "Pune")):
             insert("hospitals", id=i, name=f"Hospital {i}", city=city, phone="00000 00001")
         for name, role, link in (("Admin", "admin", {}), ("Lab", "staff", {}), ("One", "hospital", {"hospital_id": 1}), ("Two", "hospital", {"hospital_id": 2})):
-            auth.add_user(name, f"{name.lower()}@test.example", "long-password", role, **link)
+            auth.add_user(name, name.lower(), "long-password", role, **link)
         insert("camps", id=1, name="Camp", venue="Hall", city="Pune", day=today().isoformat(), target=20)
     return app
 
@@ -20,7 +20,7 @@ def app(tmp_path):
 def login(app):
     def enter(name: str):
         client = app.test_client()
-        reply = client.post("/api/auth/login", json={"email": f"{name}@test.example", "password": "long-password"})
+        reply = client.post("/api/auth/login", json={"username": name, "password": "long-password"})
         assert reply.status_code == 200, reply.json
         return client
     return enter

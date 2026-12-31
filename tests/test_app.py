@@ -121,7 +121,7 @@ def test_every_address_checks_the_role(app, login):
 
 def test_signup_login_and_logout(app, donor):
     client = app.test_client()
-    body = donor(email="Asha@Test.example", password="long-password")
+    body = donor(username="Asha.K", password="long-password")
     assert client.post("/api/auth/signup", json=body | {"password": "short"}).json["fields"] == {"password": "Use at least 8 characters."}
     assert client.post("/api/auth/signup", json=body).status_code == 201
     assert client.get("/api/me/donor").json["donor"]["name"] == "Donor 1"
@@ -133,11 +133,21 @@ def test_signup_login_and_logout(app, donor):
         assert value("SELECT COUNT(*) FROM sessions") == 0
 
 
+def test_user_ids_are_simple_and_unique(login):
+    admin = login("admin")
+    new = {"name": "Ravi", "role": "staff", "password": "long-password"}
+    for username in ("ab", "with space", "ravi@mail.example", "x" * 31, ""):
+        assert set(admin.post("/api/users", json=new | {"username": username}).json["fields"]) == {"username"}, username
+    assert admin.post("/api/users", json=new | {"username": "Ravi.1"}).status_code == 201
+    assert admin.post("/api/users", json=new | {"username": "RAVI.1"}).json["fields"] == {"username": "This user ID is already taken."}
+    assert "ravi.1" in [u["username"] for u in admin.get("/api/settings").json["users"]]
+
+
 def test_too_many_wrong_passwords(app):
     client = app.test_client()
-    tries = [client.post("/api/auth/login", json={"email": "admin@test.example", "password": "wrong"}).status_code for _ in range(6)]
+    tries = [client.post("/api/auth/login", json={"username": "admin", "password": "wrong"}).status_code for _ in range(6)]
     assert tries == [401] * 5 + [429]
-    assert client.post("/api/auth/login", json={"email": "admin@test.example", "password": "long-password"}).status_code == 429
+    assert client.post("/api/auth/login", json={"username": "admin", "password": "long-password"}).status_code == 429
 
 
 def test_switching_off_an_account_ends_its_session(login):
@@ -155,7 +165,7 @@ def test_exported_files_cannot_run_formulas(login):
 
 def test_camps_and_reports(login, app, donor):
     lab, person = login("lab"), app.test_client()
-    person.post("/api/auth/signup", json=donor(email="d@test.example", password="long-password"))
+    person.post("/api/auth/signup", json=donor(username="donor1", password="long-password"))
     assert person.post("/api/camps/1/join").json == {"joined": True}
     assert person.get("/api/camps").json["upcoming"][0]["signups"] == 1
     assert person.post("/api/camps/1/join").json == {"joined": False}
@@ -164,7 +174,7 @@ def test_camps_and_reports(login, app, donor):
 
 def test_two_server_processes_can_start_together(tmp_path):
     start = "from wsgi import app; print(app.test_client().get('/api/health').status_code)"
-    env = os.environ | {"DATABASE_PATH": str(tmp_path / "new.db"), "ADMIN_EMAIL": "a@test.example",
+    env = os.environ | {"DATABASE_PATH": str(tmp_path / "new.db"), "ADMIN_USERNAME": "admin",
                         "ADMIN_PASSWORD": "only-for-this-test", "DEMO_MODE": "0"}
     root = Path(__file__).resolve().parent.parent
     started = [subprocess.Popen([sys.executable, "-c", start], cwd=root, env=env, stdout=subprocess.PIPE, text=True) for _ in range(3)]

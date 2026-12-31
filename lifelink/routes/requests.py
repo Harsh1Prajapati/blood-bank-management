@@ -4,7 +4,6 @@ from datetime import date, timedelta
 
 from flask import Blueprint, g, jsonify, request
 
-from .. import notify
 from ..auth import need
 from ..db import get_db, insert, log, now, row, rows, today, value
 from ..errors import ApiError, Form
@@ -126,8 +125,6 @@ def reserve(request_id: int):
     except Exception:
         db.execute("ROLLBACK")
         raise
-    if complete:
-        notify.hospital(found, "Blood is reserved", f"All {found['units']} bags for patient {found['patient_ref']} are reserved.")
     return jsonify(reserved=len(chosen), complete=complete)
 
 
@@ -161,7 +158,6 @@ def issue(request_id: int):
     db.execute("UPDATE requests SET status = 'issued', received_by = ?, closed_at = ? WHERE id = ?", (received_by, now(), request_id))
     log(f"Cross-match clear. Issued {found['units']} {'bag' if found['units'] == 1 else 'bags'} to {received_by}", "request", request_id)
     db.execute("COMMIT")
-    notify.hospital(found, "Blood is issued", f"{found['units']} bags for patient {found['patient_ref']} were given to {received_by}.")
     return jsonify(ok=True)
 
 

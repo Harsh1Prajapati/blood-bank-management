@@ -69,6 +69,13 @@ def test_every_sample_role_opens_its_first_page(visit):
         assert visitor.call("GET", page).status_code == 200
 
 
+def test_the_sample_logins_work(visit):
+    for username, role in (("admin", "admin"), ("lab", "staff"), ("hospital", "hospital"), ("donor", "donor")):
+        visitor = visit()
+        assert visitor.call("POST", "/api/auth/login", username=username, password="wrong").status_code == 401
+        assert visitor.call("POST", "/api/auth/login", username=username, password=f"{username}123").json["user"]["role"] == role
+
+
 def test_sample_data_is_consistent(visit):
     visitor = visit()
     visitor.call("POST", "/api/demo/start", role="admin")

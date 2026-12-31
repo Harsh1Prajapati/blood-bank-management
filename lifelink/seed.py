@@ -6,6 +6,8 @@ Every name is invented and every phone number starts with zeros, so nobody can b
 import random
 from datetime import UTC, datetime, time, timedelta
 
+from werkzeug.security import generate_password_hash
+
 from .db import today as current_day
 from .rules import COMPONENTS, choose_bags, eligibility, expiry_date
 
@@ -22,6 +24,11 @@ CAMPS = (("Campus Donation Day", "City College Hall"), ("Monsoon Blood Drive", "
          ("Festival of Giving", "Town Hall"), ("Railway Staff Camp", "Station Club"), ("Winter Reserve Drive", "Sports Complex"))
 COMING = (("New Year Donation Drive", "Town Hall", "Mumbai", 5, 80),
           ("College Heroes Camp", "City College Hall", "Thane", 12, 60), ("Rare Group Sunday", "Community Centre", "Pune", 20, 40))
+
+
+def sample_password(username: str) -> str:
+    """admin123, lab123 and so on. They are shown on the login page, so a fast hash is enough."""
+    return generate_password_hash(f"{username}123", "pbkdf2:sha256:1000")
 
 
 def fill(db):
@@ -129,9 +136,10 @@ def fill(db):
     add("donations", "id, donor_id, camp_id, collected_on, hemoglobin, status, reactive, tested_on", donations)
     add("requests", ", ".join(requests[0]), [list(r.values()) for r in requests])
     add("bags", ", ".join(bags[0]), [list(b.values()) for b in bags])
-    add("users", "id, name, email, role, hospital_id, donor_id, created_at", [
-        (1, "Anita Rao", "admin@lifelink.example", "admin", None, None, stamp(start)), (2, "Sameer Joshi", "lab@lifelink.example", "staff", None, None, stamp(start)),
-        (3, "Dr. Maria Fernandes", "blood@lotuscare.example", "hospital", 1, None, stamp(start)), (4, donors[0]["name"], "riya@donor.example", "donor", None, 1, stamp(start))])
+    add("users", "id, name, username, password_hash, role, hospital_id, donor_id, created_at", [
+        (i, name, username, sample_password(username), role, hospital, donor, stamp(start)) for i, name, username, role, hospital, donor in (
+            (1, "Anita Rao", "admin", "admin", None, None), (2, "Sameer Joshi", "lab", "staff", None, None),
+            (3, "Dr. Maria Fernandes", "hospital", "hospital", 1, None), (4, donors[0]["name"], "donor", "donor", None, 1))])
     add("notices", "text, at", [("O negative stock is low. If you are O negative, please visit us this week.", stamp(yesterday))])
     history(add, requests, donations, today)
 

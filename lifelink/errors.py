@@ -1,5 +1,6 @@
 """One shape for every error, and small checks for incoming data."""
 
+import re
 from datetime import date
 
 from flask import jsonify, request
@@ -78,10 +79,10 @@ class Form:
             self.problems[name] = f"{label} is needed."
             return None
 
-    def email(self, name="email", required=True) -> str | None:
-        found = self.text(name, "Email", required)
-        if found and ("@" not in found[1:] or "." not in found.split("@")[-1] or " " in found):
-            self.problems[name] = "This email address is not complete."
+    def username(self, name="username") -> str | None:
+        found = self.text(name, "User ID")
+        if found and not re.fullmatch(r"[A-Za-z0-9._-]{3,30}", found):
+            self.problems[name] = "Use 3 to 30 letters or numbers, without spaces."
         return found.lower() if found else None
 
     def phone(self, name="phone") -> str | None:

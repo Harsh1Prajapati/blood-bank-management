@@ -34,7 +34,7 @@ def load_user():
         return
     token = request.cookies.get(COOKIE)
     g.user = row(
-        """SELECT u.id, u.name, u.email, u.role, u.hospital_id, u.donor_id, h.name AS hospital
+        """SELECT u.id, u.name, u.username, u.role, u.hospital_id, u.donor_id, h.name AS hospital
            FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN hospitals h ON h.id = u.hospital_id
            WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1""",
         _hash(token), now(),
@@ -76,10 +76,14 @@ def set_cookie(response):
     return response
 
 
-def add_user(name, email, password, role, **links) -> int:
-    if value("SELECT 1 FROM users WHERE email = ?", email):
-        raise ApiError("This email already has an account.", 422, {"email": "This email already has an account."})
-    return insert("users", name=name, email=email, password_hash=generate_password_hash(password, current_app.config["HASH_METHOD"]) if password else None,
+def check_free(username: str):
+    if value("SELECT 1 FROM users WHERE username = ?", username):
+        raise ApiError("This user ID is already taken.", 422, {"username": "This user ID is already taken."})
+
+
+def add_user(name, username, password, role, **links) -> int:
+    check_free(username)
+    return insert("users", name=name, username=username, password_hash=generate_password_hash(password, current_app.config["HASH_METHOD"]) if password else None,
                   role=role, created_at=now(), **links)
 
 
@@ -99,21 +103,21 @@ def me():
 @bp.post("/login")
 def login():
     form = Form()
-    email = form.email()
+    username = form.username()
     password = str(form.data.get("password") or "")
     form.check()
     since = (datetime.now(UTC) - timedelta(minutes=FAILURE_MINUTES)).isoformat(timespec="seconds")
     db = get_db()
     db.execute("DELETE FROM login_failures WHERE at < ?", (since,))
-    if value("SELECT COUNT(*) FROM login_failures WHERE email = ?", email) >= MAX_FAILURES:
+    if value("SELECT COUNT(*) FROM login_failures WHERE username = ?", username) >= MAX_FAILURES:
         raise ApiError(f"Too many wrong tries. Please wait {FAILURE_MINUTES} minutes.", 429)
-    user = row("SELECT id, password_hash FROM users WHERE email = ? AND active = 1", email)
-    # The hash is checked even for unknown emails, so the timing does not show who has an account.
+    user = row("SELECT id, password_hash FROM users WHERE username = ? AND active = 1", username)
+    # The hash is checked even for unknown user IDs, so the timing does not show who has an account.
     good = check_password_hash((user and user["password_hash"]) or _DUMMY, password)
     if not user or not user["password_hash"] or not good:
-        insert("login_failures", email=email, at=now())
-        raise ApiError("The email or the password is wrong.", 401)
-    db.execute("DELETE FROM login_failures WHERE email = ?", (email,))
+        insert("login_failures", username=username, at=now())
+        raise ApiError("The user ID or the password is wrong.", 401)
+    db.execute("DELETE FROM login_failures WHERE username = ?", (username,))
     start_session(user["id"])
     return jsonify(user=g.user)
 
@@ -123,13 +127,11 @@ def signup():
     """Donors make their own account. Staff and hospital accounts are made by an admin."""
     form = Form()
     donor = read_donor(form)
-    email, password = form.email(), read_password(form)
+    username, password = form.username(), read_password(form)
     form.check()
-    donor["email"] = email
-    if value("SELECT 1 FROM users WHERE email = ?", email):
-        raise ApiError("This email already has an account.", 422, {"email": "This email already has an account."})
+    check_free(username)
     donor_id = insert("donors", **donor, created_at=now())
-    user_id = add_user(donor["name"], email, password, "donor", donor_id=donor_id)
+    user_id = add_user(donor["name"], username, password, "donor", donor_id=donor_id)
     start_session(user_id)
     log(f"{donor['name']} registered as a donor", "donor", donor_id)
     return jsonify(user=g.user), 201
